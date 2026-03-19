@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Trắc nghiệm Thẩm mỹ CSI106 - Chuẩn 12 Chương</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --correct-bg: #dcfce7;
+            --correct-border: #22c55e;
+            --correct-text: #15803d;
+            --incorrect-bg: #fee2e2;
+            --incorrect-border: #ef4444;
+            --incorrect-text: #b91c1c;
+            --surface: #ffffff;
+            --background: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            margin: 0 0 10px 0;
+            color: var(--primary);
+            font-size: 28px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-container {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .question-card {
+            background: var(--surface);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .question-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .chapter-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+          gap: 12px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+
+        .option-label:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .option-label input[type="radio"] {
+            margin-right: 15px;
+            transform: scale(1.2);
+            accent-color: var(--primary);
+        }
+
+        .option-label.selected {
+            background: #eff6ff;
+            border-color: var(--primary);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .quiz-finished .question-card.correct { border-color: var(--correct-border); background: #f8fafc; }
+        .quiz-finished .question-card.incorrect { border-color: var(--incorrect-border); background: #f8fafc; }
+        .quiz-finished .option-label.is-correct { background: var(--correct-bg); border-color: var(--correct-border); color: var(--correct-text); font-weight: bold; }
+        .quiz-finished .option-label.is-wrong { background: var(--incorrect-bg); border-color: var(--incorrect-border); color: var(--incorrect-text); }
+
+        .feedback-msg {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-msg.show { display: block; }
+        .feedback-msg.success { background: var(--correct-bg); color: var(--correct-text); }
+        .feedback-msg.error { background: var(--incorrect-bg); color: var(--incorrect-text); }
+
+        .result-board {
+            margin-top: 30px;
+            padding: 40px;
+            background: var(--surface);
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .score-text { font-size: 48px; font-weight: 800; color: var(--primary); margin: 10px 0; }
+        .review-list { margin-top: 20px; text-align: left; background: var(--incorrect-bg); padding: 20px; border-radius: 8px; }
+      .review-link { display: inline-block; margin: 5px; padding: 5px 12px; background: white; color: var(--incorrect-text); border-radius: 4px; border: 1px solid var(--incorrect-border); text-decoration: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="mainApp">
+    <div class="header">
+        <h1>Phân Tích Kiến Thức CSI106</h1>
+        <p>Phiên bản ánh xạ chính xác 12 chương cơ sở</p>
+        <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+    
+    <div id="quizForm"></div>
+    
+    <button class="btn-submit" onclick="evaluateSystem()">Chạy Khẩn Nghiệm (Chấm Điểm)</button>
+    
+    <div class="result-board" id="resultBoard">
+        <h2>Báo Cáo Hoàn Tất</h2>
+        <div class="score-text" id="scoreDisplay"></div>
+        <div id="reviewSection"></div>
+    </div>
+</div>
+
+<script>
+    const dataHub = [
+        { c: "Chapter 11: Databases", q: "1. Each column in a relation is called ______.", o: ["A. An attribute", "B. A tuple", "C. A union", "D. An attitude"], a: 0 },
+        { c: "Chapter 11: Databases", q: "2. The unary ______ operation always results in a relation that has exactly one more row than the original relation.", o: ["A. Insert", "B. Delete", "C. Update", "D. Select"], a: 0 },
+        { c: "Chapter 11: Databases", q: "3. In the network database model, the entities are organized in a ______ in which some entities can be accessed through several paths.", o: ["A. Graph", "B. Tree", "C. Array", "D. Record"], a: 0 },
+        { c: "Chapter 1: Computer Organization", q: "4. According to the von Neumann model, ______ are stored in memory.", o: ["A. Only data", "B. Only programs", "C. Data and programs", "D. Neither data nor programs"], a: 2 },
+        { c: "Chapter 1: Computer Organization", q: "5. What generation appeared high-level programming language?", o: ["A. First generation", "B. Second generation", "C. Third generation", "D. Fourth generation"], a: 2 },
+        { c: "Chapter 1: Computer Organization", q: "6. In the fetch phase, the control unit orders the system to copy the next instruction into the ______ in the CPU.", o: ["A. Program counter", "B. Instruction register", "C. Memory", "D. Register"], a: 1 },
+        { c: "Chapter 1: Computer Organization", q: "7. What is the name of the display feature that highlights areas of the screen which require operator attention?", o: ["A. Pixel", "B. Reverse video", "C. Touch screen", "D. Cursor"], a: 1 },
+        { c: "Chapter 1: Computer Organization", q: "8. What is taxonomy of computer organization?", o: ["A. SIMD - Single Instruction-stream, Multiple Data-stream", "B. MISD - Multiple Instruction-stream, Single Data-stream", "C. MIMD - Multiple Instruction-stream, Multiple Data-stream", "D. All of others"], a: 3 },
+      { c: "Chapter 3: Data storage", q: "9. Which is a unit representing the no bits of discrete.", o: ["A. Baud", "B. Byte", "C. Bit", "D. All of the others"], a: 0 },
+        { c: "Chapter 2: Numbering systems", q: "10. Binary numbers need more places for counting because:", o: ["A. 0's and 1's can be added in front of them", "B. 0's and 1's have to be properly placed", "C. They are always big numbers", "D. Binary base is small"], a: 3 },
+        { c: "Chapter 3: Data storage", q: "11. A 32-bit code called ______ represents symbols in all languages.", o: ["A. ANSI", "B. Unicode", "C. EBCDIC", "D. Extended ASCII"], a: 1 },
+        { c: "Chapter 3: Data storage", q: "12. The scanning rate in image processing is called______. If the resolution is sufficiently high, the human eye cannot recognize the discontinuity in reproduced images", o: ["A. Bit map", "B. Pixels", "C. Resolution", "D. Color depth"], a: 2 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "13. A hybrid computer uses a ______ to convert digital signals from a computer into analog signals.", o: ["A. Modulator", "B. Demodulator", "C. Modem", "D. Decoder"], a: 0 },
+        { c: "Chapter 6: Algorithms", q: "14. In ______ sort, the item that goes into the sorted list is always the first item in the unsorted list.", o: ["A. Selection", "B. Bubble", "C. Insertion", "D. Every"], a: 2 },
+        { c: "Chapter 6: Algorithms", q: "15. ______ is a basic algorithm in which we want to find the location of a target in a list of items.", o: ["A. Sorting", "B. Searching", "C. Product", "D. Summation"], a: 1 },
+        { c: "Chapter 6: Algorithms", q: "16. ______ is an English-language-like representation of code.", o: ["A. A UML diagram", "B. A program", "C. Pseudocode", "D. An algorithm"], a: 2 },
+        { c: "Chapter 6: Algorithms", q: "17. The ______construct tests a condition.", o: ["A. Sequence", "B. Decision", "C. Repetition", "D. Flow"], a: 1 },
+        { c: "Chapter 5: Operating System", q: "18. What kind of state does a process execute until it needs I/O resources when I/O is complete?", o: ["A. Hold state", "B. Ready state", "C. Running state", "D. Waiting state"], a: 3 },
+        { c: "Chapter 5: Operating System", q: "19. The ______ scheduler creates a process from a job and changes a process back to a job.", o: ["A. Job", "B. Process", "C. Virtual", "D. Queue"], a: 0 },
+        { c: "Chapter 5: Operating System", q: "20. In ______, only one program can reside in memory for execution.", o: ["A. Mono-programming", "B. Multi-programming", "C. Partitioning", "D. Paging"], a: 0 },
+        { c: "Chapter 5: Operating System", q: "21. A multi programming system is one that can", o: ["A. Run very fast", "B. Share hardware resources with many programs simultaneously", "C. Compute many programs simultaneously", "D. Use many operating systems"], a: 1 },
+      { c: "Chapter 5: Operating System", q: "22. The major design goals of an operating system:", o: ["A. Efficient use of hardware...", "B. Control subsystems...", "C. Access I/O device...", "D. Provide UI", "E. Tất cả A, B, C, D đều đúng"], a: 4 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "23. In a ______, the directory system listing of the peers and what they offer uses the client-server paradigm, but the storing and downloading of the files are done using the peer-to-peer paradigm.", o: ["A. WWW", "B. Centralized network", "C. Hybrid network", "D. Decentralized network"], a: 1 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "24. ______ protocol (s) is one of the protocols in the transport layer.", o: ["A. Only TCP", "B. Only UDP", "C. Only SCTP", "D. TCP, UDP, and SCTP"], a: 3 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "25. The ______ layer of the TCP/IP protocol suite is responsible for source-to-destination delivery of the entire message.", o: ["A. Transport", "B. Network", "C. Data-link", "D. Session"], a: 1 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "26. In physical layer, a ______ can be broadly defined as anything that can carry information from a source to a destination.", o: ["A. Digital-to-digital conversion", "B. Analog-to-digital conversion", "C. Digital-to-analog conversion", "D. Transmission medium"], a: 3 },
+        { c: "Chapter 4: Computer Networks and Internet", q: "27. ______ is usually privately owned, limited in size and connects some hosts in a single office, building, or campus.", o: ["A. LAN", "B. WAN", "C. Internet", "D. Network"], a: 0 },
+        { c: "Chapter 3: Data storage", q: "28. Use a arithmetic right shift operation on the bit pattern 1001 1000", o: ["A. 0100 1100", "B. 1100 1100", "C. 1101 1001", "D. 1001 1000"], a: 1 },
+        { c: "Chapter 3: Data storage", q: "29. In the storing images, the samples are called ______(which stands for picture elements).", o: ["A. Bit map", "B. Pixels", "C. Resolution", "D. Color depth"], a: 1 },
+        { c: "Chapter 3: Data storage", q: "30. If we call the bit depth or number of bits per sample B, the number of samples per second S, so how to calculate BIT RATE (R)?", o: ["A. B x 2S", "B. 2B x S", "C. B x S", "D. B2 x S2"], a: 2 },
+        { c: "Chapter 12: Security and Ethical Issues", q: "31. Which of the following is the coding of data so that it can't be easily understood if intercepted?", o: ["A. Barcode", "B. Decoder", "C. Encryption", "D. Memonics"], a: 2 },
+        { c: "Chapter 3: Data storage", q: "32. The precision of the fractional part of a number stored in a computer is defined by the______.", o: ["A. Sign", "B. Exponent", "C. Mantissa", "D. Last digit"], a: 2 },
+        { c: "Chapter 2: Numbering systems", q: "33. Conversion of binary number 1010101000010111 to hexadecimal number is______", o: ["A. D8F9", "B. A8B9", "C. AA17", "D. D9F8"], a: 2 },
+      { c: "Chapter 2: Numbering systems", q: "34. The maximum value of an octal integer with K=2 digits is Nmax = ______?", o: ["A. 63", "B. 64", "C. 65", "D. 66"], a: 0 },
+        { c: "Chapter 2: Numbering systems", q: "35. Which of the following is equivalent to 12 in decimal?", o: ["A. (1110)2", "B. (C)16", "C. (15)8", "D. None of the others"], a: 1 },
+        { c: "Chapter 2: Numbering systems", q: "36. The base of the hexadecimal number system is ______.", o: ["A. 2", "B. 8", "C. 10", "D. 16"], a: 3 },
+        { c: "Chapter 1: Computer Organization", q: "37. Instructions and memory addresses are represented by", o: ["A. Character codes", "B. Binary codes", "C. Binary word", "D. Parity bit"], a: 1 },
+        { c: "Chapter 1: Computer Organization", q: "38. What is taxonomy of computer organization? (Lặp)", o: ["A. SIMD...", "B. MISD...", "C. MIMD...", "D. All of others"], a: 3 },
+        { c: "Chapter 1: Computer Organization", q: "39. A monitor's ______ is the distance between the holes in the mask behind the screen. This helps determine how sharp the dots appear.", o: ["A. Refresh rate", "B. Dot pitch", "C. Resolution", "D. Color depth"], a: 1 },
+        { c: "Chapter 1: Computer Organization", q: "40. What is the 80-20 rule in cache?", o: ["A. Most computers spent 80% time...", "B. Cache contents copy...", "C. Hold 20% data...", "D. CPU checks first."], a: 0 },
+        { c: "Chapter 1: Computer Organization", q: "41. ______ is a stand-alone storage location that holds data temporarily.", o: ["A. An ALU", "B. A register", "C. A control unit", "D. A tape drive"], a: 1 },
+        { c: "Chapter 7: Programming", q: "42. FORTRAN and COBOL are examples of ______.", o: ["A. Hardware", "B. Operating systems", "C. Computer languages", "D. Algorithms"], a: 2 },
+        { c: "Chapter 1: Computer Organization", q: "43. The personnel who deals with the computer & its management put together are called", o: ["A. Software", "B. Humanware", "C. Firmware", "D. Hardware"], a: 1 },
+        { c: "Mở rộng: Trí tuệ nhân tạo (AI)", q: "44. Which of the following is not an advantage of AI?", o: ["A. Reduces time", "B. Faster making decision", "C. Increased Automation", "D. High cost to develop"], a: 3 },
+        { c: "Mở rộng: Trí tuệ nhân tạo (AI)", q: "45. What is the most common language to write AI models?", o: ["A. C++", "B. PROLOG", "C. LISP", "D. Python"], a: 3 },
+        { c: "Mở rộng: Trí tuệ nhân tạo (AI)", q: "46. What is an AI program?", o: ["A. ChatGPT", "B. Microsoft Word", "C. React", "D. MongoDB"], a: 0 },
+        { c: "Mở rộng: Trí tuệ nhân tạo (AI)", q: "47. What is the role of a data scientist in an AI project?", o: ["A. Design algorithms.", "B. Collect & prepare data.", "C. Deploy model.", "D. Interpret results."], a: 1 },
+        { c: "Chapter 5: Operating System", q: "48. Which file system is most commonly associated with Linux?", o: ["A. NTFS", "B. FAT32", "C. ext4", "D. HFS+"], a: 2 },
+      { c: "Chapter 2: Numbering systems", q: "49. Convert the FRACTION decimal number 0.625 to binary", o: ["A. 1.010", "B. 0.101", "C. 1.110", "D. 0.110"], a: 1 },
+        { c: "Chapter 2: Numbering systems", q: "50. A group contains ______ bits in the binary system are represented as one digit in the octal system.", o: ["A. 1", "B. 2", "C. 3", "D. 4"], a: 2 },
+        { c: "Chapter 3: Data storage", q: "51. Assume a new Excess system uses 17 bits to represent the exponent section. What is he bias value in this system?", o: ["A. 17", "B. 16", "C. 65535", "D. 65536"], a: 2 },
+        { c: "Chapter 3: Data storage", q: "52. Use a simple right shift operation on the bit pattern 1001 1000.", o: ["A. 1001 1001", "B. 1001 1000", "C. 0100 1101", "D. 0100 1100"], a: 3 },
+        { c: "Chapter 1: Computer Organization", q: "53. Who is known as the 'Father of the Computer'?", o: ["A. Alan Turing", "B. Charles Babbage", "C. Steve Jobs", "D. Bill Gates"], a: 1 },
+        { c: "Chapter 11: Databases", q: "54. In a relational database, what operations can we define to create new relationships?", o: ["A. Insert, delete, update, select, join, union, intersection, and difference", "B. Insert, delete, update, select, project, union, intersection, and except", "C. Insert, delete, update, select, project, join, union, intersection, and difference", "D. Insert, delete, update, select, project, join, union, intersection, and except"], a: 2 }
+    ];
+
+    const formArea = document.getElementById('quizForm');
+    const progress = document.getElementById('progressBar');
+
+    function buildSystem() {
+        let output = '';
+        dataHub.forEach((item, index) => {
+            output += `
+                <div class="question-card" id="q-${index}">
+                    <div class="chapter-badge">${item.c}</div>
+                    <div class="question-text">${item.q}</div>
+                    <div class="options">
+            `;
+            item.o.forEach((opt, optIndex) => {
+                output += `
+                    <label class="option-label" id="lbl-${index}-${optIndex}" onclick="selectTrigger(event, ${index}, ${optIndex})">
+                        <input type="radio" name="val-${index}" value="${optIndex}">
+                        ${opt}
+                    </label>
+                `;
+            });
+            output += `
+                    </div>
+                    <div class="feedback-msg" id="msg-${index}"></div>
+                </div>
+            `;
+        });
+        formArea.innerHTML = output;
+    }
+
+    function selectTrigger(e, qIdx, optIdx) {
+        if(document.getElementById('mainApp').classList.contains('quiz-finished')) return;
+        
+        const labels = document.querySelectorAll(`#q-${qIdx} .option-label`);
+        labels.forEach(lbl => lbl.classList.remove('selected'));
+        document.getElementById(`lbl-${qIdx}-${optIdx}`).classList.add('selected');
+      const checkedCount = document.querySelectorAll('input[type="radio"]:checked').length;
+        progress.style.width = `${(checkedCount / dataHub.length) * 100}%`;
+    }
+
+    function evaluateSystem() {
+        const app = document.getElementById('mainApp');
+        app.classList.add('quiz-finished');
+        
+        let score = 0;
+        let errors = [];
+
+        dataHub.forEach((item, index) => {
+            const card = document.getElementById(`q-${index}`);
+            const msg = document.getElementById(`msg-${index}`);
+            const selected = document.querySelector(`input[name="val-${index}"]:checked`);
+            
+            const correctLabel = document.getElementById(`lbl-${index}-${item.a}`);
+            correctLabel.classList.add('is-correct');
+
+            if (selected) {
+                const val = parseInt(selected.value);
+                if (val === item.a) {
+                    score++;
+                    card.classList.add('correct');
+                    msg.innerHTML = "[ ĐÚNG ] Lý thuyết phân tích chuẩn xác.";
+                    msg.className = "feedback-msg success show";
+                } else {
+                    errors.push(index);
+                    card.classList.add('incorrect');
+                    document.getElementById(`lbl-${index}-${val}`).classList.add('is-wrong');
+                    msg.innerHTML = `[ SAI ] Trọng tâm kiến thức nằm ở: ${item.c}. Cần ôn tập lại.`;
+                    msg.className = "feedback-msg error show";
+                }
+            } else {
+                errors.push(index);
+                card.classList.add('incorrect');
+                msg.innerHTML = `[ CHƯA TRẢ LỜI ] Thuộc phạm vi: ${item.c}.`;
+                msg.className = "feedback-msg error show";
+            }
+        });
+
+        document.getElementById('resultBoard').style.display = 'block';
+        document.getElementById('scoreDisplay').innerText = `${score} / ${dataHub.length}`;
+        
+        if (errors.length > 0) {
+            let errorHtml = `<h3>Phân tích lỗi hệ thống: Các câu cần tập trung ôn tập</h3>`;
+            errors.forEach(err => {
+                errorHtml += `<a href="#q-${err}" class="review-link">Câu ${err + 1} (${dataHub[err].c})</a>`;
+            });
+            document.getElementById('reviewSection').innerHTML = errorHtml;
+        } else {
+            document.getElementById('reviewSection').innerHTML = `<p style="color: #15803d; font-weight: bold;">Hoàn hảo! Không phát hiện lỗ hổng kiến thức.</p>`;
+        }
+
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    buildSystem();
+</script>
+
+</body>
+</html> 
